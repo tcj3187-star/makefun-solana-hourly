@@ -73,9 +73,15 @@ def write_trades(trades):
 
 
 def closes_of(bars):
-    """Extract a clean close-price series, carrying the last good value."""
-    closes = []
-    last = None
+    """Extract a clean close-price series, carrying the last good value.
+
+    Leading bars with no valid close are backfilled with the first valid
+    close rather than 0.0: a zero head would poison the EMA series and
+    fabricate momentum once real prices appear, generating orders off a
+    corrupted signal. If no bar is valid the series is all zeros and the
+    caller emits no trades.
+    """
+    values = []
     for bar in bars:
         value = None
         if isinstance(bar, dict):
@@ -84,13 +90,14 @@ def closes_of(bars):
                 if isinstance(raw, (int, float)) and math.isfinite(raw) and raw > 0:
                     value = float(raw)
                     break
-        if value is None:
-            value = last
+        values.append(value)
+    first_valid = next((v for v in values if v is not None), None)
+    closes = []
+    last = first_valid
+    for value in values:
         if value is not None:
             last = value
-            closes.append(value)
-        else:
-            closes.append(0.0)
+        closes.append(last if last is not None else 0.0)
     return closes
 
 

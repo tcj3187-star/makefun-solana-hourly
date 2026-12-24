@@ -31,7 +31,9 @@ A smooth trend/momentum system designed to be robust rather than fitted:
 
 Signals at bar *i* use only bars up to and including *i*. Edge cases (empty
 or short input, missing/invalid fields) produce an empty trade list rather
-than an error.
+than an error; invalid closes mid-series carry the last good value forward,
+and invalid leading bars are backfilled with the first valid close so they
+cannot poison the EMA/momentum signal.
 
 ## Run
 
